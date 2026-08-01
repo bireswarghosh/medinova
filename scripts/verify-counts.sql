@@ -1,0 +1,13 @@
+SELECT 'AuditLogs' as t, count(*) FROM "AuditLog"
+UNION ALL SELECT 'BlogPosts', count(*) FROM "BlogPost"
+UNION ALL SELECT 'Categories', count(*) FROM "Category"
+UNION ALL SELECT 'GuideSteps', count(*) FROM "GuideStep"
+UNION ALL SELECT 'HomePageTemplates', count(*) FROM "HomePageTemplate"
+UNION ALL SELECT 'MenuItems', count(*) FROM "MenuItem"
+UNION ALL SELECT 'Pages', count(*) FROM "Page"
+UNION ALL SELECT 'Products', count(*) FROM "Product"
+UNION ALL SELECT 'Roles', count(*) FROM "Role"
+UNION ALL SELECT 'Settings', count(*) FROM "Setting"
+UNION ALL SELECT 'Users', count(*) FROM "User"
+UNION ALL SELECT 'VisualAids', count(*) FROM "VisualAid"
+ORDER BY t;

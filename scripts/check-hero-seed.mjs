@@ -1,0 +1,12 @@
+import { PrismaClient } from '@prisma/client'
+const prisma = new PrismaClient()
+const s = await prisma.homePageSection.findFirst({ where: { slug: 'hero' } })
+console.log('ID:', s.id)
+console.log('Content length:', s.content.length)
+const settings = JSON.parse(s.settings)
+console.log('Slides count:', settings.slides.length)
+console.log('Slide 1 heading:', settings.slides[0].heading)
+console.log('Slide 2 heading:', settings.slides[1].heading)
+console.log('Content preview:')
+console.log(s.content.substring(0, 500))
+await prisma.$disconnect()

@@ -1,0 +1,481 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  description String @default("")
+  permissions String @default("[]")
+  isDefault   Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  name      String
+  password  String
+  role      String    @default("admin")
+  roleId    Int?
+  userRole  Role?     @relation(fields: [roleId], references: [id])
+  isActive  Boolean   @default(true)
+  lastLogin DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime? @updatedAt
+  auditLogs AuditLog[]
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String   @default("")
+  entityId  String   @default("")
+  details   String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model Category {
+  id                Int       @id @default(autoincrement())
+  name              String
+  slug              String    @unique
+  type              String    @default("dosage_form")
+  pageSlug          String    @default("")
+  icon              String    @default("")
+  parentId          Int?
+  parent            Category? @relation("CategoryParent", fields: [parentId], references: [id])
+  children          Category[] @relation("CategoryParent")
+  products          Product[]
+  dosageFormProducts  Product[] @relation("ProductDosageForm")
+  therapyWiseProducts Product[] @relation("ProductTherapyWise")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Product {
+  id            Int       @id @default(autoincrement())
+  name          String
+  slug          String    @unique
+  composition   String    @default("")
+  packing       String    @default("")
+  image         String    @default("")
+  galleryImages String    @default("[]")
+  description   String    @default("")
+  categoryId    Int?
+  category      Category? @relation(fields: [categoryId], references: [id])
+  dosageFormId  Int?
+  dosageForm    Category? @relation("ProductDosageForm", fields: [dosageFormId], references: [id])
+  therapyWiseId Int?
+  therapyWise   Category? @relation("ProductTherapyWise", fields: [therapyWiseId], references: [id])
+  isActive      Boolean   @default(true)
+  price         String    @default("")
+  htmlContent   String    @default("")
+  sortOrder     Int       @default(0)
+  tags          String    @default("[]")
+  metaTitle     String    @default("")
+  metaDesc      String    @default("")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  batchAnalyses BatchAnalysis[]
+}
+
+model BatchAnalysis {
+  id          Int                 @id @default(autoincrement())
+  productId   Int
+  product     Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batchNumber String
+  expDate     String              @default("")
+  hsn         String              @default("")
+  mrp         String              @default("")
+  notes       String              @default("")
+  isActive    Boolean             @default(true)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  files       BatchAnalysisFile[]
+  @@index([productId])
+  @@index([batchNumber])
+}
+
+model BatchAnalysisFile {
+  id               Int          @id @default(autoincrement())
+  batchAnalysisId  Int
+  batchAnalysis    BatchAnalysis @relation(fields: [batchAnalysisId], references: [id], onDelete: Cascade)
+  fileName         String
+  originalName     String
+  fileUrl          String
+  fileSize         Int          @default(0)
+  mimeType         String       @default("application/pdf")
+  createdAt        DateTime     @default(now())
+  @@index([batchAnalysisId])
+}
+
+model Page {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique
+  type      String   @default("page")
+  content   String   @default("")
+  tags      String   @default("[]")
+  metaTitle String   @default("")
+  metaDesc  String   @default("")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Enquiry {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String
+  phone        String
+  city         String   @default("")
+  message      String   @default("")
+  organization String   @default("")
+  requestType  String   @default("")
+  source       String   @default("website")
+  cvUrl        String   @default("")
+  read         Boolean  @default(false)
+  status       String   @default("new")
+  createdAt    DateTime @default(now())
+  notes        Note[]
+}
+
+model Note {
+  id        Int      @id @default(autoincrement())
+  enquiryId Int
+  content   String
+  createdAt DateTime @default(now())
+  enquiry   Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+}
+
+model SocialAccount {
+  id           Int      @id @default(autoincrement())
+  platform     String
+  url          String
+  pageId       String   @default("")
+  pageName     String   @default("")
+  username     String   @default("")
+  bio          String   @default("")
+  profilePic   String   @default("")
+  website      String   @default("")
+  followers    Int      @default(0)
+  following    Int      @default(0)
+  engagement   Float    @default(0)
+  posts        Int      @default(0)
+  avgLikes     Int      @default(0)
+  avgComments  Int      @default(0)
+  avgShares    Int      @default(0)
+  growth       String   @default("[]")
+  recentPosts  String   @default("[]")
+  isVerified   Boolean  @default(false)
+  accessToken  String   @default("")
+  refreshToken String   @default("")
+  tokenExpiry  DateTime?
+  connectedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  @@unique([platform])
+}
+
+model GMBProfile {
+  id           Int      @id @default(autoincrement())
+  url          String
+  accountId    String   @default("")
+  locationId   String   @default("")
+  businessName String   @default("")
+  address      String   @default("")
+  phone        String   @default("")
+  website      String   @default("")
+  category     String   @default("")
+  rating       Float    @default(0)
+  reviewCount  Int      @default(0)
+  reviews      String   @default("[]")
+  photosCount  Int      @default(0)
+  postsCount   Int      @default(0)
+  qAndA        Int      @default(0)
+  verified     Boolean  @default(false)
+  hours        String   @default("")
+  accessToken  String   @default("")
+  refreshToken String   @default("")
+  tokenExpiry  DateTime?
+  connectedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Competitor {
+  id              Int      @id @default(autoincrement())
+  name            String
+  url             String
+  domain          String   @default("")
+  traffic         Int      @default(0)
+  keywordCount    Int      @default(0)
+  backlinks       Int      @default(0)
+  da              Int      @default(0)
+  socialFollowers Int      @default(0)
+  rating          Float    @default(0)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SEOKeyword {
+  id               Int      @id @default(autoincrement())
+  keyword          String
+  position         Int      @default(0)
+  previousPosition Int      @default(0)
+  searchVolume     Int      @default(0)
+  url              String   @default("/")
+  traffic          Int      @default(0)
+  difficulty       Int      @default(0)
+  trend            String   @default("[]")
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model GuideStep {
+  id     Int    @id @default(autoincrement())
+  step   Int    @unique
+  title  String
+  desc   String
+  difficulty String
+  time   String
+  status String @default("pending")
+  updatedAt DateTime @updatedAt
+}
+
+model Setting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String @default("")
+}
+
+model BlogPost {
+  id          Int      @id @default(autoincrement())
+  title       String
+  slug        String   @unique
+  excerpt     String   @default("")
+  content     String   @default("")
+  image       String   @default("")
+  author      String   @default("Admin")
+  tags        String   @default("[]")
+  category    String   @default("general")
+  isPublished Boolean  @default(false)
+  metaTitle   String   @default("")
+  metaDesc    String   @default("")
+  views       Int      @default(0)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SiteSetting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String @default("")
+}
+
+model MenuItem {
+  id        Int       @id @default(autoincrement())
+  label     String
+  url       String    @default("/")
+  target    String    @default("")
+  icon      String    @default("")
+  parentId  Int?
+  parent    MenuItem? @relation("MenuItemParent", fields: [parentId], references: [id])
+  children  MenuItem[] @relation("MenuItemParent")
+  position  Int       @default(0)
+  menu      String    @default("main")
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model VisualAid {
+  id          Int      @id @default(autoincrement())
+  title       String
+  slug        String   @unique
+  description String   @default("")
+  image       String   @default("")
+  pdfUrl      String   @default("")
+  flipbookUrl String   @default("")
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  metaTitle   String   @default("")
+  metaDesc    String   @default("")
+  tags        String   @default("[]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model VisitorSession {
+  id              String   @id @default(cuid())
+  visitorId       String
+  ip              String   @default("")
+  country         String   @default("")
+  region          String   @default("")
+  city            String   @default("")
+  lat             Float    @default(0)
+  lng             Float    @default(0)
+  timezone        String   @default("")
+  browser         String   @default("")
+  browserVersion  String   @default("")
+  os              String   @default("")
+  osVersion       String   @default("")
+  device          String   @default("")
+  deviceType      String   @default("desktop")
+  language        String   @default("")
+  screenWidth     Int      @default(0)
+  screenHeight    Int      @default(0)
+  referrer        String   @default("")
+  utmSource       String   @default("")
+  utmMedium       String   @default("")
+  utmCampaign     String   @default("")
+  utmTerm         String   @default("")
+  utmContent      String   @default("")
+  isBot           Boolean  @default(false)
+  isReturning     Boolean  @default(false)
+  pagesViewed     Int      @default(0)
+  totalDuration   Int      @default(0)
+  maxScrollDepth  Int      @default(0)
+  leadScore       Int      @default(0)
+  interests       String   @default("[]")
+  intentLabel     String   @default("unknown")
+  companyName     String   @default("")
+  companyDomain   String   @default("")
+  fingerprint     String   @default("")
+  loginProvider   String   @default("")
+  loginEmail      String   @default("")
+  loginName       String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  pageViews       PageView[]
+  clickEvents     ClickEvent[]
+  @@index([visitorId])
+  @@index([createdAt])
+  @@index([leadScore])
+  @@index([isBot])
+}
+
+model PageView {
+  id           String   @id @default(cuid())
+  sessionId    String
+  session      VisitorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  url          String   @default("")
+  path         String   @default("")
+  title        String   @default("")
+  referrer     String   @default("")
+  duration     Int      @default(0)
+  scrollDepth  Int      @default(0)
+  createdAt    DateTime @default(now())
+  @@index([sessionId])
+  @@index([path])
+  @@index([createdAt])
+}
+
+model ClickEvent {
+  id           String   @id @default(cuid())
+  sessionId    String
+  session      VisitorSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  pageViewId   String   @default("")
+  x            Float    @default(0)
+  y            Float    @default(0)
+  viewportW    Int      @default(0)
+  viewportH    Int      @default(0)
+  element      String   @default("")
+  text         String   @default("")
+  href         String   @default("")
+  url          String   @default("")
+  createdAt    DateTime @default(now())
+  @@index([sessionId])
+  @@index([url])
+}
+
+model ProductTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String   @default("")
+  htmlContent String   @default("")
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model HomePageTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String   @default("")
+  htmlContent String   @default("")
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model HomePageSection {
+  id        Int      @id @default(autoincrement())
+  name      String
+  slug      String   @unique
+  content   String   @default("")
+  settings  String   @default("{}")
+  boxOrder  Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AIApiKey {
+  id          Int      @id @default(autoincrement())
+  provider    String
+  apiKey      String
+  model       String   @default("")
+  isActive    Boolean  @default(true)
+  lastUsed    DateTime?
+  lastError   String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AIRagDocument {
+  id          Int      @id @default(autoincrement())
+  title       String
+  content     String
+  category    String   @default("general")
+  tags        String   @default("[]")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AIChatConfig {
+  id              Int      @id @default(autoincrement())
+  welcomeMessage  String   @default("Hello! How can I help you today?")
+  systemPrompt    String   @default("You are a helpful assistant for Ethics Medinova, a pharmaceutical company. Answer questions about the company, its products, and services based on the provided context. Be professional and helpful.")
+  maxTokens       Int      @default(512)
+  temperature     Float    @default(0.7)
+  isActive        Boolean  @default(true)
+  quickQuestions  String   @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BlogTemplate {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String   @default("")
+  htmlContent String   @default("")
+  isActive    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,12 @@
+import { PrismaClient } from '@prisma/client'
+const p = new PrismaClient()
+const t = await p.productTemplate.findFirst({ where: { isActive: true } })
+console.log('Active template:', t ? t.name : 'NONE')
+if (t) console.log('Template HTML length:', t.htmlContent?.length)
+const c = await p.setting.findUnique({ where: { key: 'company_name' } })
+console.log('Company name:', c?.value)
+const cat = await p.category.findMany({ where: { type: { in: ['dosage_form', 'therapy_wise', 'category'] } }, select: { id: true, name: true, type: true } })
+console.log('Categories:', cat.length)
+const sample = await p.product.findFirst({ where: { NOT: { dosageFormId: null } }, include: { dosageForm: true, therapyWise: true } })
+console.log('Sample product:', sample?.id, sample?.name, 'dosageForm:', sample?.dosageForm?.name, 'therapyWise:', sample?.therapyWise?.name)
+await p.$disconnect()
